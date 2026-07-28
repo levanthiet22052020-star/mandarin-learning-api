@@ -1,0 +1,20 @@
+{
+  "name": "mandarin-learning-api",
+  "version": "1.0.0",
+  "description": "Backend API cho HSK Mandarin Learning Web - quản lý từ vựng, hội thoại, bài tập qua REST API",
+  "main": "src/server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "seed": "node src/seed.js",
+    "export-js": "node src/exportJs.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.19.2"
+  }
+}

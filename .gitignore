@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+
+# Database runtime (sinh từ seed.json, không commit)
+data/db.json
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# Env
+.env
+.env.local
