@@ -139,16 +139,31 @@ function persist() {
   try {
     if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
     fs.writeFileSync(DB_FILE, JSON.stringify(_db, null, 2));
+    // Đánh dấu thời điểm sửa gần nhất (dùng cho web polling auto-reload)
+    _lastUpdate = Date.now();
   } catch (e) {
     console.error('[store] Lỗi ghi db.json:', e.message);
   }
 }
+
+// Thời điểm data thay đổi gần nhất (epoch ms). Reset = 0 cho đến lần persist đầu.
+let _lastUpdate = 0;
+// Khởi tạo từ file db.json có sẵn (mtime) khi load
+try {
+  if (fs.existsSync(DB_FILE)) _lastUpdate = Math.round(fs.statSync(DB_FILE).mtimeMs);
+} catch (_) {}
 
 const Store = {
   collections: COLLECTIONS,
 
   all() {
     return load();
+  },
+
+  // Timestamp (epoch ms) lần data đổi gần nhất — web dùng để poll auto-reload
+  version() {
+    load();
+    return _lastUpdate || 0;
   },
 
   list(key) {

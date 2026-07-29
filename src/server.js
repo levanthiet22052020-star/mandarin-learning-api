@@ -215,6 +215,13 @@ app.get('/api/_export/all', (req, res) => {
   res.json(Store.all());
 });
 
+// Endpoint nhẹ cho web poll auto-reload: chỉ trả timestamp lần data đổi gần nhất.
+// Web so sánh với giá trị cũ → khác thì tự reload. Công khai, không cần token.
+app.get('/api/_version', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json({ version: Store.version(), updatedAt: new Date(Store.version()).toISOString() });
+});
+
 // ─── 404 ────────────────────────────────────
 app.use((req, res) => {
   res.status(404).json({ error: 'Không tìm thấy endpoint', path: req.originalUrl });
