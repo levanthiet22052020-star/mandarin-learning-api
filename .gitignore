@@ -4,6 +4,10 @@ node_modules/
 # Database runtime (sinh từ seed.json, không commit)
 data/db.json
 
+# Auth runtime (users hash + sessions token — KHÔNG commit vì có hash/token nhạy cảm)
+data/users.json
+data/sessions.json
+
 # Logs
 *.log
 npm-debug.log*

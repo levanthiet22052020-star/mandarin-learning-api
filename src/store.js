@@ -12,12 +12,14 @@ const DB_FILE = path.join(DATA_DIR, 'db.json');
 const SEED_FILE = path.join(DATA_DIR, 'seed.json');
 
 // Các collection hợp lệ (chống ghi bừa)
-const COLLECTIONS = ['vocab', 'warmup', 'dialogs', 'fill', 'sort', 'match', 'mc', 'convo'];
+const COLLECTIONS = ['vocab', 'warmup', 'dialogs', 'fill', 'sort', 'match', 'mc', 'convo', 'grammar', 'meta'];
 
 // Field dùng làm id cho mỗi collection
 // - vocab dùng 'n' (số thứ tự)
-// - các collection có mảng con phức (dialogs/convo) dùng index-based id
+// - warmup dùng 'letter'
+// - các collection có mảng con phức (dialogs/convo/grammar) dùng index-based id
 //   nên admin phải PUT/DELETE theo index, không dùng add id tự tăng
+// - meta là object đơn (lưu trong mảng 1 phần tử), index-based
 const ID_FIELD = {
   vocab: 'n',
   warmup: 'letter',
@@ -27,6 +29,8 @@ const ID_FIELD = {
   mc: null,
   dialogs: null, // mảng object phức, xử lý theo index
   convo: null,
+  grammar: null, // mảng object phức, xử lý theo index
+  meta: null,    // object đơn (meta[0])
 };
 
 let _db = null;

@@ -14,7 +14,12 @@ const VAR_MAP = {
   match: 'matchData',
   mc: 'mcData',
   convo: 'convoData',
+  grammar: 'grammarData',
 };
+
+// meta là object đơn (lưu trong mảng 1 phần tử) → xuất object, không phải array
+const META_KEY = 'meta';
+const META_VAR = 'metaData';
 
 function exportJs(db) {
   const fmt = (arr) => JSON.stringify(arr, null, 2);
@@ -22,6 +27,10 @@ function exportJs(db) {
     const arr = (db && Array.isArray(db[key])) ? db[key] : [];
     return `const ${name} = ${fmt(arr)};`;
   });
+  // meta: lấy phần tử đầu tiên của mảng (nếu có), ngược lại object rỗng
+  const metaArr = (db && Array.isArray(db[META_KEY])) ? db[META_KEY] : [];
+  const metaObj = metaArr[0] || {};
+  blocks.push(`const ${META_VAR} = ${JSON.stringify(metaObj, null, 2)};`);
   const now = new Date().toLocaleString('vi-VN');
   return `/* ============================================
    HSK Bài 12 · DATA
