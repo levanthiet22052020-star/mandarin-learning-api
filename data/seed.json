@@ -10,7 +10,8 @@
       "lesson": 1,
       "ex_zh": "今天天气怎么样？",
       "ex_py": "Jīntiān tiānqì zěnmeyàng?",
-      "ex_vn": "Hôm nay thời tiết thế nào?"
+      "ex_vn": "Hôm nay thời tiết thế nào?",
+      "lessonId": "12"
     },
     {
       "n": 2,
@@ -22,7 +23,8 @@
       "lesson": 1,
       "ex_zh": "这里的天气不太好。",
       "ex_py": "Zhèlǐ de tiānqì bú tài hǎo.",
-      "ex_vn": "Thời tiết ở đây không tốt lắm."
+      "ex_vn": "Thời tiết ở đây không tốt lắm.",
+      "lessonId": "12"
     },
     {
       "n": 3,
@@ -34,7 +36,8 @@
       "lesson": 1,
       "ex_zh": "今天天儿很好。",
       "ex_py": "Jīntiān tiānr hěn hǎo.",
-      "ex_vn": "Hôm nay trời rất đẹp."
+      "ex_vn": "Hôm nay trời rất đẹp.",
+      "lessonId": "12"
     },
     {
       "n": 4,
@@ -46,7 +49,8 @@
       "lesson": 1,
       "ex_zh": "这里下雨了。",
       "ex_py": "Zhèlǐ xià yǔ le.",
-      "ex_vn": "Ở đây mưa rồi."
+      "ex_vn": "Ở đây mưa rồi.",
+      "lessonId": "12"
     },
     {
       "n": 5,
@@ -58,7 +62,8 @@
       "lesson": 1,
       "ex_zh": "他去学校了。",
       "ex_py": "Tā qù xuéxiào le.",
-      "ex_vn": "Anh ấy đi học rồi."
+      "ex_vn": "Anh ấy đi học rồi.",
+      "lessonId": "12"
     },
     {
       "n": 6,
@@ -70,7 +75,8 @@
       "lesson": 1,
       "ex_zh": "今天有雨。",
       "ex_py": "Jīntiān yǒu yǔ.",
-      "ex_vn": "Hôm nay có mưa."
+      "ex_vn": "Hôm nay có mưa.",
+      "lessonId": "12"
     },
     {
       "n": 7,
@@ -82,7 +88,8 @@
       "lesson": 1,
       "ex_zh": "今天有点儿冷。",
       "ex_py": "Jīntiān yǒudiǎnr lěng.",
-      "ex_vn": "Hôm nay hơi lạnh."
+      "ex_vn": "Hôm nay hơi lạnh.",
+      "lessonId": "12"
     },
     {
       "n": 8,
@@ -94,7 +101,8 @@
       "lesson": 1,
       "ex_zh": "我觉得这个菜很好吃。",
       "ex_py": "Wǒ juéde zhège cài hěn hǎochī.",
-      "ex_vn": "Tôi cảm thấy món này rất ngon."
+      "ex_vn": "Tôi cảm thấy món này rất ngon.",
+      "lessonId": "12"
     },
     {
       "n": 9,
@@ -106,7 +114,8 @@
       "lesson": 1,
       "ex_zh": "今天太冷了。",
       "ex_py": "Jīntiān tài lěng le.",
-      "ex_vn": "Hôm nay lạnh quá."
+      "ex_vn": "Hôm nay lạnh quá.",
+      "lessonId": "12"
     },
     {
       "n": 10,
@@ -118,7 +127,8 @@
       "lesson": 2,
       "ex_zh": "外面下雪了。",
       "ex_py": "Wàimiàn xià xuě le.",
-      "ex_vn": "Ngoài trời tuyết rơi rồi."
+      "ex_vn": "Ngoài trời tuyết rơi rồi.",
+      "lessonId": "12"
     },
     {
       "n": 11,
@@ -130,7 +140,8 @@
       "lesson": 2,
       "ex_zh": "昨天下雪了。",
       "ex_py": "Zuótiān xià xuě le.",
-      "ex_vn": "Hôm qua tuyết rơi rồi."
+      "ex_vn": "Hôm qua tuyết rơi rồi.",
+      "lessonId": "12"
     },
     {
       "n": 12,
@@ -142,7 +153,8 @@
       "lesson": 2,
       "ex_zh": "他明天来。",
       "ex_py": "Tā míngtiān lái.",
-      "ex_vn": "Anh ấy ngày mai đến."
+      "ex_vn": "Anh ấy ngày mai đến.",
+      "lessonId": "12"
     },
     {
       "n": 13,
@@ -154,7 +166,8 @@
       "lesson": 2,
       "ex_zh": "爸爸去公司了。",
       "ex_py": "Bàba qù gōngsī le.",
-      "ex_vn": "Bố đi công ty rồi."
+      "ex_vn": "Bố đi công ty rồi.",
+      "lessonId": "12"
     },
     {
       "n": 14,
@@ -166,7 +179,8 @@
       "lesson": 2,
       "ex_zh": "他生病了，没来上课。",
       "ex_py": "Tā shēngbìng le, méi lái shàngkè.",
-      "ex_vn": "Anh ấy bị ốm rồi, không đến lớp."
+      "ex_vn": "Anh ấy bị ốm rồi, không đến lớp.",
+      "lessonId": "12"
     },
     {
       "n": 15,
@@ -178,7 +192,8 @@
       "lesson": 2,
       "ex_zh": "他生病了，要去看病。",
       "ex_py": "Tā shēngbìng le, yào qù kànbìng.",
-      "ex_vn": "Anh ấy ốm rồi, phải đi khám bệnh."
+      "ex_vn": "Anh ấy ốm rồi, phải đi khám bệnh.",
+      "lessonId": "12"
     },
     {
       "n": 16,
@@ -190,7 +205,8 @@
       "lesson": 3,
       "ex_zh": "我病了一个星期。",
       "ex_py": "Wǒ bìng le yí gè xīngqī.",
-      "ex_vn": "Tôi bị bệnh một tuần."
+      "ex_vn": "Tôi bị bệnh một tuần.",
+      "lessonId": "12"
     },
     {
       "n": 17,
@@ -202,7 +218,8 @@
       "lesson": 3,
       "ex_zh": "便宜一点儿吧！",
       "ex_py": "Piányí yìdiǎnr ba!",
-      "ex_vn": "Rẻ hơn một chút đi!"
+      "ex_vn": "Rẻ hơn một chút đi!",
+      "lessonId": "12"
     },
     {
       "n": 18,
@@ -214,7 +231,8 @@
       "lesson": 3,
       "ex_zh": "你吃药了吗？",
       "ex_py": "Nǐ chī yào le ma?",
-      "ex_vn": "Bạn uống thuốc chưa?"
+      "ex_vn": "Bạn uống thuốc chưa?",
+      "lessonId": "12"
     },
     {
       "n": 19,
@@ -226,7 +244,8 @@
       "lesson": 3,
       "ex_zh": "好好学习，天天向上。",
       "ex_py": "Hǎohǎo xuéxí, tiāntiān xiàngshàng.",
-      "ex_vn": "Học hành chăm chỉ, ngày càng tiến bộ."
+      "ex_vn": "Học hành chăm chỉ, ngày càng tiến bộ.",
+      "lessonId": "12"
     },
     {
       "n": 20,
@@ -238,7 +257,8 @@
       "lesson": 3,
       "ex_zh": "我六点回家。",
       "ex_py": "Wǒ liù diǎn huí jiā.",
-      "ex_vn": "Tôi về nhà lúc 6 giờ."
+      "ex_vn": "Tôi về nhà lúc 6 giờ.",
+      "lessonId": "12"
     },
     {
       "n": 21,
@@ -250,7 +270,8 @@
       "lesson": 3,
       "ex_zh": "我明天再来。",
       "ex_py": "Wǒ míngtiān zài lái.",
-      "ex_vn": "Ngày mai tôi lại đến."
+      "ex_vn": "Ngày mai tôi lại đến.",
+      "lessonId": "12"
     },
     {
       "n": 22,
@@ -262,7 +283,8 @@
       "lesson": 3,
       "ex_zh": "你想喝什么？",
       "ex_py": "Nǐ xiǎng hē shénme?",
-      "ex_vn": "Bạn muốn uống gì?"
+      "ex_vn": "Bạn muốn uống gì?",
+      "lessonId": "12"
     },
     {
       "n": 23,
@@ -274,7 +296,8 @@
       "lesson": 3,
       "ex_zh": "今天有点儿热。",
       "ex_py": "Jīntiān yǒudiǎnr rè.",
-      "ex_vn": "Hôm nay hơi nóng."
+      "ex_vn": "Hôm nay hơi nóng.",
+      "lessonId": "12"
     },
     {
       "n": 24,
@@ -286,7 +309,8 @@
       "lesson": 3,
       "ex_zh": "多喝热水。",
       "ex_py": "Duō hē rè shuǐ.",
-      "ex_vn": "Uống nhiều nước ấm."
+      "ex_vn": "Uống nhiều nước ấm.",
+      "lessonId": "12"
     }
   ],
   "warmup": [
@@ -295,42 +319,48 @@
       "label": "下雨",
       "py": "xià yǔ",
       "letter": "A",
-      "ans": "A"
+      "ans": "A",
+      "lessonId": "12"
     },
     {
       "img": "🥶",
       "label": "冷",
       "py": "lěng",
       "letter": "B",
-      "ans": "B"
+      "ans": "B",
+      "lessonId": "12"
     },
     {
       "img": "🤒",
       "label": "生病",
       "py": "shēng bìng",
       "letter": "C",
-      "ans": "C"
+      "ans": "C",
+      "lessonId": "12"
     },
     {
       "img": "👨‍⚕️",
       "label": "看病",
       "py": "kàn bìng",
       "letter": "D",
-      "ans": "D"
+      "ans": "D",
+      "lessonId": "12"
     },
     {
       "img": "❄️",
       "label": "雪",
       "py": "xuě",
       "letter": "E",
-      "ans": "E"
+      "ans": "E",
+      "lessonId": "12"
     },
     {
       "img": "💧",
       "label": "水",
       "py": "shuǐ",
       "letter": "F",
-      "ans": "F"
+      "ans": "F",
+      "lessonId": "12"
     }
   ],
   "dialogs": [
@@ -365,7 +395,8 @@
           "py": "Yǒudiǎnr dà, wǒ juéde hěn lěng.",
           "vn": "Hơi to, tôi cảm thấy rất lạnh."
         }
-      ]
+      ],
+      "lessonId": "12"
     },
     {
       "scene": "在公司 · Ở công ty",
@@ -398,7 +429,8 @@
           "py": "Duì, wǒ zuótiān qù yīyuàn kànbìng le.",
           "vn": "Đúng, hôm qua tôi đi bệnh viện khám bệnh rồi."
         }
-      ]
+      ],
+      "lessonId": "12"
     },
     {
       "scene": "在医院 · Ở bệnh viện",
@@ -443,7 +475,8 @@
           "py": "Huí jiā hòu zài hē xiē rè shuǐ.",
           "vn": "Về nhà xong nhớ uống thêm nước ấm nhé."
         }
-      ]
+      ],
+      "lessonId": "12"
     }
   ],
   "fill": [
@@ -453,7 +486,8 @@
       "post": "，太冷了。",
       "hint": "(loại kết tủa từ bầu trời)",
       "ans": "雪",
-      "exp": "雪 = tuyết; 下雪 = tuyết rơi"
+      "exp": "雪 = tuyết; 下雪 = tuyết rơi",
+      "lessonId": "12"
     },
     {
       "pre": "这里的天气不太好，下雨",
@@ -461,7 +495,8 @@
       "post": "。",
       "hint": "(trợ từ chỉ thay đổi)",
       "ans": "了",
-      "exp": "了 ở cuối câu chỉ tình huống mới xuất hiện"
+      "exp": "了 ở cuối câu chỉ tình huống mới xuất hiện",
+      "lessonId": "12"
     },
     {
       "pre": "今天",
@@ -469,7 +504,8 @@
       "post": "冷，我觉得很不舒服。",
       "hint": "(hơi, một chút)",
       "ans": "有点儿",
-      "exp": "有点儿 + tính từ = hơi... (thường hàm ý tiêu cực)"
+      "exp": "有点儿 + tính từ = hơi... (thường hàm ý tiêu cực)",
+      "lessonId": "12"
     },
     {
       "pre": "他",
@@ -477,7 +513,8 @@
       "post": "了，没来上课。",
       "hint": "(bị bệnh)",
       "ans": "生病",
-      "exp": "生病了 = bị ốm rồi"
+      "exp": "生病了 = bị ốm rồi",
+      "lessonId": "12"
     },
     {
       "pre": "他昨天去医院",
@@ -485,7 +522,8 @@
       "post": "了。",
       "hint": "(đi khám bác sĩ)",
       "ans": "看病",
-      "exp": "看病 = đi khám bệnh (bệnh nhân đi khám)"
+      "exp": "看病 = đi khám bệnh (bệnh nhân đi khám)",
+      "lessonId": "12"
     },
     {
       "pre": "昨天下雪了，",
@@ -493,7 +531,8 @@
       "post": "冷了！",
       "hint": "(cấu trúc cảm thán mức độ cao)",
       "ans": "太",
-      "exp": "太...了 = ...quá! Diễn đạt mức độ rất cao"
+      "exp": "太...了 = ...quá! Diễn đạt mức độ rất cao",
+      "lessonId": "12"
     },
     {
       "pre": "回家后",
@@ -501,7 +540,8 @@
       "post": "喝些热水。",
       "hint": "(sau đó mới / lại)",
       "ans": "再",
-      "exp": "再 = sau đó mới, thêm lần nữa"
+      "exp": "再 = sau đó mới, thêm lần nữa",
+      "lessonId": "12"
     },
     {
       "pre": "医生，吃",
@@ -509,7 +549,8 @@
       "post": "药，今天休息半天吧。",
       "hint": "(một ít / một chút - số lượng)",
       "ans": "一点儿",
-      "exp": "一点儿 sau động từ chỉ số lượng nhỏ"
+      "exp": "一点儿 sau động từ chỉ số lượng nhỏ",
+      "lessonId": "12"
     },
     {
       "pre": "弟弟起床了",
@@ -517,7 +558,8 @@
       "post": "？没起床呢。",
       "hint": "(câu nghi vấn với了)",
       "ans": "吗",
-      "exp": "VP + 了 + 吗 = câu hỏi với 了"
+      "exp": "VP + 了 + 吗 = câu hỏi với 了",
+      "lessonId": "12"
     },
     {
       "pre": "今天有点儿",
@@ -525,7 +567,8 @@
       "post": "，我想喝水。",
       "hint": "(trái nghĩa với 冷)",
       "ans": "热",
-      "exp": "热 = nóng/ấm, trái nghĩa với 冷 (lạnh)"
+      "exp": "热 = nóng/ấm, trái nghĩa với 冷 (lạnh)",
+      "lessonId": "12"
     }
   ],
   "sort": [
@@ -536,7 +579,8 @@
         "了"
       ],
       "ans": "昨天下雪了",
-      "vn": "Hôm qua tuyết rơi rồi."
+      "vn": "Hôm qua tuyết rơi rồi.",
+      "lessonId": "12"
     },
     {
       "words": [
@@ -546,7 +590,8 @@
         "冷"
       ],
       "ans": "我觉得很冷",
-      "vn": "Tôi cảm thấy rất lạnh."
+      "vn": "Tôi cảm thấy rất lạnh.",
+      "lessonId": "12"
     },
     {
       "words": [
@@ -556,7 +601,8 @@
         "上课"
       ],
       "ans": "他生病了没来上课",
-      "vn": "Anh ấy bị ốm nên không đến lớp."
+      "vn": "Anh ấy bị ốm nên không đến lớp.",
+      "lessonId": "12"
     },
     {
       "words": [
@@ -566,7 +612,8 @@
         "热水"
       ],
       "ans": "回家后再喝些热水",
-      "vn": "Về nhà xong uống thêm nước ấm."
+      "vn": "Về nhà xong uống thêm nước ấm.",
+      "lessonId": "12"
     },
     {
       "words": [
@@ -575,7 +622,8 @@
         "冷"
       ],
       "ans": "今天有点儿冷",
-      "vn": "Hôm nay hơi lạnh."
+      "vn": "Hôm nay hơi lạnh.",
+      "lessonId": "12"
     },
     {
       "words": [
@@ -585,7 +633,8 @@
         "吧"
       ],
       "ans": "吃一点儿药吧",
-      "vn": "Uống một chút thuốc nhé."
+      "vn": "Uống một chút thuốc nhé.",
+      "lessonId": "12"
     },
     {
       "words": [
@@ -595,7 +644,8 @@
         "不太好"
       ],
       "ans": "这里的天气不太好",
-      "vn": "Thời tiết ở đây không tốt lắm."
+      "vn": "Thời tiết ở đây không tốt lắm.",
+      "lessonId": "12"
     },
     {
       "words": [
@@ -604,39 +654,46 @@
         "了"
       ],
       "ans": "太冷了",
-      "vn": "Lạnh quá!"
+      "vn": "Lạnh quá!",
+      "lessonId": "12"
     }
   ],
   "match": [
     {
       "left": "昨天下雪了，",
       "right": "太冷了。",
-      "ri": 0
+      "ri": 0,
+      "lessonId": "12"
     },
     {
       "left": "他生病了，",
       "right": "没来上课。",
-      "ri": 1
+      "ri": 1,
+      "lessonId": "12"
     },
     {
       "left": "回家后",
       "right": "再喝些热水。",
-      "ri": 2
+      "ri": 2,
+      "lessonId": "12"
     },
     {
       "left": "你昨天没来公司，",
       "right": "生病了？",
-      "ri": 3
+      "ri": 3,
+      "lessonId": "12"
     },
     {
       "left": "吃一点儿药，",
       "right": "今天休息半天吧。",
-      "ri": 4
+      "ri": 4,
+      "lessonId": "12"
     },
     {
       "left": "下雨了，",
       "right": "我觉得很冷。",
-      "ri": 5
+      "ri": 5,
+      "lessonId": "12"
     }
   ],
   "mc": [
@@ -648,7 +705,8 @@
         "来",
         "去"
       ],
-      "ans": 1
+      "ans": 1,
+      "lessonId": "12"
     },
     {
       "q": "今天有点儿___。（Hôm nay hơi lạnh）",
@@ -658,7 +716,8 @@
         "冷",
         "大"
       ],
-      "ans": 2
+      "ans": 2,
+      "lessonId": "12"
     },
     {
       "q": "\"没来上课\"是___的否定形式。（Phủ định của 来上课了）",
@@ -668,7 +727,8 @@
         "不来上课",
         "没来上课"
       ],
-      "ans": 3
+      "ans": 3,
+      "lessonId": "12"
     },
     {
       "q": "弟弟起床___吗？（Em có thức dậy chưa?）",
@@ -678,7 +738,8 @@
         "的",
         "着"
       ],
-      "ans": 1
+      "ans": 1,
+      "lessonId": "12"
     },
     {
       "q": "太___了！（Ngon quá!）",
@@ -688,7 +749,8 @@
         "好不好",
         "怎么样"
       ],
-      "ans": 0
+      "ans": 0,
+      "lessonId": "12"
     },
     {
       "q": "___一点儿药，今天休息半天吧。（Uống một chút thuốc nhé）",
@@ -698,7 +760,8 @@
         "拿",
         "用"
       ],
-      "ans": 1
+      "ans": 1,
+      "lessonId": "12"
     },
     {
       "q": "她___病了，要去看病。（Cô ấy bị bệnh rồi）",
@@ -708,7 +771,8 @@
         "生",
         "来"
       ],
-      "ans": 2
+      "ans": 2,
+      "lessonId": "12"
     },
     {
       "q": "回家后___喝些热水。（Về nhà xong uống thêm nước ấm）",
@@ -718,7 +782,8 @@
         "又",
         "也"
       ],
-      "ans": 1
+      "ans": 1,
+      "lessonId": "12"
     },
     {
       "q": "\"有点儿冷\" và \"一点儿冷\" — câu nào ĐÚNG?",
@@ -728,7 +793,8 @@
         "两个都对",
         "两个都错"
       ],
-      "ans": 0
+      "ans": 0,
+      "lessonId": "12"
     },
     {
       "q": "这里的天气___好。（Thời tiết ở đây không tốt lắm）",
@@ -738,7 +804,8 @@
         "太不",
         "没有"
       ],
-      "ans": 1
+      "ans": 1,
+      "lessonId": "12"
     },
     {
       "q": "今天___冷了！（Lạnh quá hôm nay!）",
@@ -748,7 +815,8 @@
         "太",
         "一点儿"
       ],
-      "ans": 2
+      "ans": 2,
+      "lessonId": "12"
     },
     {
       "q": "杨同乐昨天去___看病了。",
@@ -758,7 +826,8 @@
         "医院",
         "家里"
       ],
-      "ans": 2
+      "ans": 2,
+      "lessonId": "12"
     }
   ],
   "convo": [
@@ -781,7 +850,8 @@
           "a_py": "Yǒudiǎnr dà, wǒ juéde hěn lěng.",
           "a_vn": "Hơi to, tôi cảm thấy rất lạnh."
         }
-      ]
+      ],
+      "lessonId": "12"
     },
     {
       "title": "Hội thoại 3: Khám bệnh",
@@ -810,7 +880,8 @@
           "a_py": "Huí jiā hòu zài hē xiē rè shuǐ.",
           "a_vn": "Về nhà xong nhớ uống thêm nước ấm nhé."
         }
-      ]
+      ],
+      "lessonId": "12"
     }
   ],
   "grammar": [
@@ -931,7 +1002,8 @@
           ]
         ]
       },
-      "note": ""
+      "note": "",
+      "lessonId": "12"
     },
     {
       "num": 2,
@@ -1004,7 +1076,8 @@
           ]
         ]
       },
-      "note": "⚠️ Lưu ý： Phủ định dùng「没」, KHÔNG dùng「不了」. Cuối câu phủ định KHÔNG có「了」."
+      "note": "⚠️ Lưu ý： Phủ định dùng「没」, KHÔNG dùng「不了」. Cuối câu phủ định KHÔNG có「了」.",
+      "lessonId": "12"
     },
     {
       "num": 3,
@@ -1099,11 +1172,14 @@
           ]
         ]
       },
-      "note": "💡 Phân biệt 有点儿 và 一点儿：\n• 有点儿 + Tính từ → mức độ nhỏ, thường hàm ý không tốt: 今天有点儿冷 (Hôm nay hơi lạnh)\n• Tính từ + 一点儿 → so sánh / yêu cầu: 便宜一点儿吧 (Rẻ hơn một chút đi)"
+      "note": "💡 Phân biệt 有点儿 và 一点儿：\n• 有点儿 + Tính từ → mức độ nhỏ, thường hàm ý không tốt: 今天有点儿冷 (Hôm nay hơi lạnh)\n• Tính từ + 一点儿 → so sánh / yêu cầu: 便宜一点儿吧 (Rẻ hơn một chút đi)",
+      "lessonId": "12"
     }
   ],
-  "meta": [
+  "lessons": [
     {
+      "id": "12",
+      "num": 12,
       "badge": "Bài 12",
       "zh": "昨天下雪了",
       "py": "Zuótiān xià xuě le",

@@ -6,7 +6,7 @@
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
-const { Store, COLLECTIONS } = require('./store');
+const { Store, COLLECTIONS, LESSON_LINKED } = require('./store');
 const { exportJs } = require('./exportJs');
 const Auth = require('./auth');
 
@@ -51,8 +51,9 @@ app.get('/', (req, res) => {
     status: 'running',
     endpoints: {
       'GET /api': 'Thông tin tổng',
-      'GET /api/:collection': 'List tất cả item (công khai)',
-      'GET /api/:collection/:id': 'Lấy 1 item theo id/index (công khai)',
+      'GET /api/lessons': 'Danh sách bài học (công khai)',
+      'GET /api/:collection': 'List tất cả item, hỗ trợ ?lessonId=xxx (công khai)',
+      'GET /api/:collection/:id': 'Lấy 1 item theo id (công khai)',
       'POST /api/:collection': 'Thêm item (cần đăng nhập)',
       'PUT /api/:collection/:id': 'Sửa item (cần đăng nhập)',
       'DELETE /api/:collection/:id': 'Xóa item (cần đăng nhập)',
@@ -143,10 +144,13 @@ app.delete('/api/_users/:id', requireAuth, requireAdmin, (req, res) => {
 });
 
 // ─── CRUD dynamic theo collection ──────────
-// GET công khai (web học cần đọc); POST/PUT/DELETE yêu cầu đăng nhập
+// GET công khai (web học cần đọc); POST/PUT/DELETE yêu cầu đăng nhập.
+// Hỗ trợ ?lessonId=xxx để lọc nội dung theo bài học (web load từng bài).
 app.get('/api/:collection', (req, res, next) => {
   if (!COLLECTIONS.includes(req.params.collection)) return next();
-  res.json(Store.list(req.params.collection));
+  const lid = req.query.lessonId;
+  if (lid) res.json(Store.listByLesson(req.params.collection, lid));
+  else res.json(Store.list(req.params.collection));
 });
 
 app.get('/api/:collection/:id', (req, res, next) => {
@@ -176,7 +180,14 @@ app.delete('/api/:collection/:id', requireAuth, (req, res, next) => {
   if (!COLLECTIONS.includes(req.params.collection)) return next();
   const ok = Store.remove(req.params.collection, req.params.id);
   if (!ok) return res.status(404).json({ error: 'Không tìm thấy item để xóa' });
-  res.json({ success: true });
+  // Xóa bài học kèm xóa luôn nội dung con (?cascade=1)
+  if (req.params.collection === 'lessons' && req.query.cascade === '1') {
+    const removed = {};
+    LESSON_LINKED.forEach(k => { const n = Store.removeByLesson(k, req.params.id); if (n) removed[k] = n; });
+    res.json({ success: true, cascade: removed });
+  } else {
+    res.json({ success: true });
+  }
 });
 
 // ─── Import / Reset toàn bộ (cần đăng nhập) ─────────────────
@@ -219,6 +230,8 @@ app.listen(PORT, () => {
   console.log(`\n  🚀 Mandarin Learning API chạy tại:`);
   console.log(`     http://localhost:${PORT}`);
   console.log(`     http://localhost:${PORT}/api`);
+  // Migrate dữ liệu (meta→lessons, gán id/lessonId) ngay khi boot
+  Store.all();
   // Lần đầu: tự tạo admin mặc định nếu chưa có user nào
   Auth.ensureDefaultAdmin();
   console.log('');
