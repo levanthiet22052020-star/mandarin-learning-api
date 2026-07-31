@@ -1,0 +1,25 @@
+# Render Blueprint — cấu hình service mandarin-learning-api
+# Docs: https://render.com/docs/blueprint-spec
+# Cách dùng: Render dashboard → New → Blueprint → chọn repo này.
+# MONGODB_URI phải được set thủ công trong UI (hoặc Env Group) vì
+# chứa thông tin nhạy cảm (password) — không commit vào file này.
+
+services:
+  - type: web
+    name: mandarin-learning-api
+    runtime: node
+    plan: free
+    region: singapore           # gần VN nhất
+    branch: main
+    rootDir: .
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api        # Render check service sống qua endpoint này
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: 20.18.0          # Node 20 LTS — hỗ trợ TLS 1.3 tốt hơn cho Atlas
+      # MONGODB_URI: SET THỦ CÔNG trong dashboard (Environment/Env Group)
+      # — chứa password, KHÔNG commit.
+      - key: MONGODB_URI
+        sync: false              # false = Render sẽ yêu cầu nhập giá trị khi tạo
