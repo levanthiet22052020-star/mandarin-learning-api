@@ -1,12 +1,13 @@
 # Dependencies
 node_modules/
 
-# Database runtime (sinh từ seed.json, không commit)
+# ⚠️ Từ v2.0: data lưu MongoDB, KHÔNG còn dùng file JSON runtime.
+# Các dòng dưới giữ lại phòng trường hợp ai còn file cũ trong working copy.
 data/db.json
-
-# Auth runtime (users hash + sessions token — KHÔNG commit vì có hash/token nhạy cảm)
 data/users.json
 data/sessions.json
+# data.js sinh bởi `npm run export-js` — không commit
+data/data.js
 
 # Logs
 *.log
@@ -24,3 +25,6 @@ Thumbs.db
 # Env
 .env
 .env.local
+# File credentials do Atlas generate (chứa MONGODB_URI + password — KHÔNG commit)
+atlas-credentials.env
+*.env.local

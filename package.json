@@ -1,6 +1,6 @@
 {
   "name": "mandarin-learning-api",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Backend API cho HSK Mandarin Learning Web - quản lý từ vựng, hội thoại, bài tập qua REST API",
   "main": "src/server.js",
   "type": "commonjs",
@@ -16,6 +16,8 @@
   },
   "dependencies": {
     "cors": "^2.8.5",
-    "express": "^4.19.2"
+    "dotenv": "^17.4.2",
+    "express": "^4.19.2",
+    "mongodb": "^7.5.0"
   }
 }

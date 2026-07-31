@@ -1,55 +1,25 @@
 /* ============================================
-   Mandarin Learning API · Auth Module (zero-dependency)
+   Mandarin Learning API · Auth Module (MongoDB)
    - Băm mật khẩu bằng Node built-in `crypto` (scrypt)
-   - Session token ngẫu nhiên (randomBytes), lưu file sessions.json
-   - Users lưu file users.json (tách khỏi db.json để không lộ hash qua /api/_export/all)
+   - Session token ngẫu nhiên (randomBytes)
+   - Users & Sessions lưu collection MongoDB (bền vững
+     qua restart, không bị reset như file JSON trên Render).
 
-   ⚠️ PHIÊN BẢN NÀY DÀNH CHO 1 SERVER (Render free/single). Nếu scale ngang
-   (nhiều instance) cần chuyển sessions sang Redis/store dùng chung.
+   Lưu ý: collection `users` tách riêng khỏi các collection
+   nội dung để /api/_export/all không lộ hash password.
    ============================================ */
 
-const fs = require('fs');
-const path = require('path');
 const crypto = require('crypto');
+const { getDb } = require('./mongo');
 
-const DATA_DIR = path.join(__dirname, '..', 'data');
-const USERS_FILE = path.join(DATA_DIR, 'users.json');
-const SESSIONS_FILE = path.join(DATA_DIR, 'sessions.json');
+const USERS_COLL = 'users';
+const SESSIONS_COLL = 'sessions';
 
 // TTL session (mặc định 7 ngày, có thể override qua env)
 const SESSION_TTL_MS = (Number(process.env.SESSION_TTL_DAYS) || 7) * 24 * 60 * 60 * 1000;
 
 // scrypt params (N=16384 → ~80ms/hash, đủ mạnh cho admin nội bộ)
 const SCRYPT_N = 16384, SCRYPT_R = 8, SCRYPT_P = 1, SCRYPT_KEYLEN = 64;
-
-/* ─── File helpers ─── */
-function readJson(file, fallback) {
-  try {
-    if (fs.existsSync(file)) {
-      const raw = fs.readFileSync(file, 'utf8');
-      const parsed = JSON.parse(raw);
-      if (parsed && typeof parsed === 'object') return parsed;
-    }
-  } catch (e) {
-    console.warn('[auth] Không đọc được', path.basename(file), ':', e.message);
-  }
-  return fallback;
-}
-
-function writeJson(file, obj) {
-  try {
-    if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
-    fs.writeFileSync(file, JSON.stringify(obj, null, 2));
-    return true;
-  } catch (e) {
-    console.error('[auth] Lỗi ghi', path.basename(file), ':', e.message);
-    return false;
-  }
-}
-
-function ensureDataDir() {
-  if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
-}
 
 /* ─── Password hashing (scrypt) ─── */
 function hashPassword(plain) {
@@ -74,29 +44,41 @@ function verifyPassword(plain, stored) {
   }
 }
 
-/* ─── Users CRUD ─── */
-function loadUsers() {
-  ensureDataDir();
-  return readJson(USERS_FILE, { users: [], nextId: 1 });
+function stripHash(u) {
+  if (!u) return null;
+  const { passwordHash, _id, ...safe } = u;
+  return safe;
 }
-function saveUsers(db) { return writeJson(USERS_FILE, db); }
 
-/** Lần đầu khởi động: seed admin mặc định nếu chưa có user nào */
-function ensureDefaultAdmin() {
-  const db = loadUsers();
-  if (Array.isArray(db.users) && db.users.length > 0) return null;
+function coll(name) {
+  return getDb().collection(name);
+}
+
+/** Tạo index cho users/sessions. Idempotent. */
+async function initAuth() {
+  await coll(USERS_COLL).createIndex({ username: 1 }, { unique: true });
+  // sessions đánh index theo expiresAt (để tiện dọn tay hoặc dùng TTL index sau này)
+  await coll(SESSIONS_COLL).createIndex({ expiresAt: 1 });
+}
+
+/* ─── Users CRUD ─── */
+
+/** Lần đầu khởi động: seed admin mặc định nếu chưa có user nào. */
+async function ensureDefaultAdmin() {
+  await initAuth();
+  const count = await coll(USERS_COLL).countDocuments();
+  if (count > 0) return null;
+
   const username = process.env.ADMIN_DEFAULT_USERNAME || 'admin';
   const password = process.env.ADMIN_DEFAULT_PASSWORD || 'admin123';
   const user = {
-    id: db.nextId || 1,
+    id: 1,
     username,
     passwordHash: hashPassword(password),
     role: 'admin',
     createdAt: new Date().toISOString(),
   };
-  db.users = [user];
-  db.nextId = user.id + 1;
-  saveUsers(db);
+  await coll(USERS_COLL).insertOne({ ...user });
   console.warn('\n  ⚠️  Đã tạo ADMIN MẶC ĐỊNH:');
   console.warn('     username: ' + username);
   console.warn('     password: ' + password);
@@ -104,114 +86,124 @@ function ensureDefaultAdmin() {
   return user;
 }
 
-function findUser(username) {
-  const db = loadUsers();
-  return (db.users || []).find(u => u.username.toLowerCase() === String(username).toLowerCase());
+async function findUser(username) {
+  const u = await coll(USERS_COLL).findOne(
+    { username: { $regex: new RegExp('^' + escapeRegex(String(username)) + '$', 'i') } },
+    { projection: { _id: 0 } }
+  );
+  return u;
 }
-function findUserById(id) {
-  const db = loadUsers();
-  return (db.users || []).find(u => String(u.id) === String(id));
+
+async function findUserById(id) {
+  const u = await coll(USERS_COLL).findOne({ id: Number(id) }, { projection: { _id: 0 } });
+  return u;
 }
-function listUsersSafe() {
-  const db = loadUsers();
-  return (db.users || []).map(u => ({ id: u.id, username: u.username, role: u.role, createdAt: u.createdAt }));
+
+async function listUsersSafe() {
+  const users = await coll(USERS_COLL)
+    .find({}, { projection: { _id: 0, passwordHash: 0 } })
+    .toArray();
+  return users;
 }
-function addUser({ username, password, role }) {
-  const db = loadUsers();
+
+async function getNextUserId() {
+  // Lấy max(id) hiện có + 1 (id là số nguyên tăng dần)
+  const docs = await coll(USERS_COLL)
+    .find({}, { projection: { id: 1, _id: 0 } })
+    .toArray();
+  return docs.reduce((m, u) => Math.max(m, Number(u.id) || 0), 0) + 1;
+}
+
+async function addUser({ username, password, role }) {
   username = String(username || '').trim();
   if (!username) throw new Error('Tên đăng nhập không được để trống');
   if (String(password || '').length < 4) throw new Error('Mật khẩu tối thiểu 4 ký tự');
-  if ((db.users || []).some(u => u.username.toLowerCase() === username.toLowerCase()))
-    throw new Error('Tên đăng nhập đã tồn tại');
+  const existing = await findUser(username);
+  if (existing) throw new Error('Tên đăng nhập đã tồn tại');
+
+  const id = await getNextUserId();
   const user = {
-    id: db.nextId || (db.users || []).reduce((m, u) => Math.max(m, u.id), 0) + 1,
-    username, passwordHash: hashPassword(password),
+    id,
+    username,
+    passwordHash: hashPassword(password),
     role: role === 'admin' ? 'admin' : 'editor',
     createdAt: new Date().toISOString(),
   };
-  db.users = (db.users || []).concat(user);
-  db.nextId = user.id + 1;
-  saveUsers(db);
+  await coll(USERS_COLL).insertOne({ ...user });
   return stripHash(user);
 }
-function changePassword(id, newPassword) {
+
+async function changePassword(id, newPassword) {
   if (String(newPassword || '').length < 4) throw new Error('Mật khẩu mới tối thiểu 4 ký tự');
-  const db = loadUsers();
-  const i = (db.users || []).findIndex(u => String(u.id) === String(id));
-  if (i === -1) throw new Error('Không tìm thấy user');
-  db.users[i].passwordHash = hashPassword(newPassword);
-  saveUsers(db);
+  const numId = Number(id);
+  const res = await coll(USERS_COLL).updateOne(
+    { id: numId },
+    { $set: { passwordHash: hashPassword(newPassword) } }
+  );
+  if (res.matchedCount === 0) throw new Error('Không tìm thấy user');
   return true;
 }
-function deleteUser(id, currentUserId) {
-  const db = loadUsers();
-  const admins = (db.users || []).filter(u => u.role === 'admin');
-  const target = (db.users || []).find(u => String(u.id) === String(id));
+
+async function deleteUser(id, currentUserId) {
+  const numId = Number(id);
+  const target = await coll(USERS_COLL).findOne({ id: numId });
   if (!target) throw new Error('Không tìm thấy user');
   if (String(id) === String(currentUserId)) throw new Error('Không thể xóa chính mình');
+  const adminCount = await coll(USERS_COLL).countDocuments({ role: 'admin' });
   // Không cho xóa admin cuối cùng
-  if (target.role === 'admin' && admins.length <= 1) throw new Error('Không thể xóa admin cuối cùng');
-  db.users = (db.users || []).filter(u => String(u.id) !== String(id));
-  saveUsers(db);
+  if (target.role === 'admin' && adminCount <= 1) throw new Error('Không thể xóa admin cuối cùng');
+  await coll(USERS_COLL).deleteOne({ id: numId });
   return true;
-}
-function stripHash(u) {
-  if (!u) return null;
-  const { passwordHash, ...safe } = u;
-  return safe;
 }
 
 /* ─── Sessions ─── */
-function loadSessions() { return readJson(SESSIONS_FILE, {}); }
-function saveSessions(s) { return writeJson(SESSIONS_FILE, s); }
-
-function createSession(user) {
-  const sessions = loadSessions();
+async function createSession(user) {
   const token = crypto.randomBytes(32).toString('hex');
   const now = Date.now();
-  sessions[token] = {
+  await coll(SESSIONS_COLL).insertOne({
+    token,
     userId: user.id,
     username: user.username,
     role: user.role,
     createdAt: now,
     expiresAt: now + SESSION_TTL_MS,
-  };
-  saveSessions(sessions);
+  });
   return token;
 }
-function destroySession(token) {
+
+async function destroySession(token) {
   if (!token) return false;
-  const sessions = loadSessions();
-  if (!sessions[token]) return false;
-  delete sessions[token];
-  saveSessions(sessions);
-  return true;
+  const res = await coll(SESSIONS_COLL).deleteOne({ token });
+  return res.deletedCount > 0;
 }
-/** Lấy user từ token. Tự dọn session hết hạn. Trả user (không hash) hoặc null */
-function getUserBySession(token) {
+
+/** Lấy user từ token. Tự dọn session hết hạn. Trả user (không hash) hoặc null. */
+async function getUserBySession(token) {
   if (!token) return null;
-  const sessions = loadSessions();
-  const sess = sessions[token];
+  const sess = await coll(SESSIONS_COLL).findOne({ token });
   if (!sess) return null;
   if (Date.now() > sess.expiresAt) {
-    delete sessions[token];
-    saveSessions(sessions);
+    await coll(SESSIONS_COLL).deleteOne({ token });
     return null;
   }
-  const user = findUserById(sess.userId);
+  const user = await findUserById(sess.userId);
   if (!user) {
-    delete sessions[token];
-    saveSessions(sessions);
+    await coll(SESSIONS_COLL).deleteOne({ token });
     return null;
   }
   return { ...stripHash(user), role: user.role };
 }
 
+// Escape ký tự đặc biệt regex khi tìm username (case-insensitive)
+function escapeRegex(s) {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 module.exports = {
   SESSION_TTL_MS,
   hashPassword, verifyPassword,
-  ensureDefaultAdmin,
+  initAuth, ensureDefaultAdmin,
   findUser, findUserById, listUsersSafe, addUser, changePassword, deleteUser,
   createSession, destroySession, getUserBySession,
-  USERS_FILE, SESSIONS_FILE,
+  USERS_COLL, SESSIONS_COLL,
 };

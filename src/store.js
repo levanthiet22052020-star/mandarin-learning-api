@@ -1,15 +1,24 @@
 /* ============================================
-   Mandarin Learning API · Storage Layer
-   Lưu dữ liệu vào file JSON, tự seed từ seed.json
-   khi file chưa có hoặc rỗng.
+   Mandarin Learning API · Storage Layer (MongoDB)
+   Mỗi collection nội dung (lessons/vocab/warmup...)
+   → 1 Mongo collection riêng. Data bền vững qua
+   restart/redeploy (không bị reset như file JSON
+   trên Render free ephemeral disk).
+
+   ID logic giữ y hệt bản JSON file cũ:
+   - vocab dùng 'n' (số thứ tự tự tăng)
+   - warmup dùng 'letter' (A, B, C...)
+   - lessons / grammar / dialogs / fill / sort / match / mc / convo dùng 'id'
+     (string tự sinh) → CRUD ổn định khi filter theo bài.
+   Không dùng _id Mongo làm id logic; strip _id khi trả về
+   để JSON export khớp định dạng web cũ.
    ============================================ */
 
 const fs = require('fs');
 const path = require('path');
+const { getDb } = require('./mongo');
 
-const DATA_DIR = path.join(__dirname, '..', 'data');
-const DB_FILE = path.join(DATA_DIR, 'db.json');
-const SEED_FILE = path.join(DATA_DIR, 'seed.json');
+const SEED_FILE = path.join(__dirname, '..', 'data', 'seed.json');
 
 // Các collection hợp lệ (chống ghi bừa)
 // - lessons: bài học cha (tiêu đề + chips). Mỗi bài có id string + num.
@@ -18,11 +27,6 @@ const SEED_FILE = path.join(DATA_DIR, 'seed.json');
 const COLLECTIONS = ['lessons', 'vocab', 'warmup', 'dialogs', 'fill', 'sort', 'match', 'mc', 'convo', 'grammar'];
 
 // Field dùng làm id cho mỗi collection
-// - vocab dùng 'n' (số thứ tự tự tăng)
-// - warmup dùng 'letter' (A, B, C...)
-// - lessons / grammar / dialogs / fill / sort / match / mc / convo dùng 'id'
-//   (string tự sinh) → CRUD ổn định khi filter theo bài (không lệch index).
-//   Trước đây các collection này dùng index-based, giờ chuyển sang id string.
 const ID_FIELD = {
   lessons: 'id',
   vocab: 'n',
@@ -39,53 +43,60 @@ const ID_FIELD = {
 // Các collection nội dung cần có `lessonId` liên kết bài học
 const LESSON_LINKED = ['vocab', 'warmup', 'dialogs', 'fill', 'sort', 'match', 'mc', 'convo', 'grammar'];
 
+// Collection meta dùng lưu timestamp lần data đổi gần nhất (cho /api/_version)
+const META_COLL = 'meta';
+const META_VERSION_ID = 'lastUpdate';
+
 // Sinh id string ngắn, đủ duy nhất cho quy mô vài nghìn item
 function genId() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 }
 
-let _db = null;
+let _initialized = false;
+
+/* ─── Projection: bỏ _id Mongo khi trả về ─── */
+const NO_ID = { projection: { _id: 0 } };
 
 function readSeed() {
   return JSON.parse(fs.readFileSync(SEED_FILE, 'utf8'));
 }
 
-function load() {
-  if (_db) return _db;
-  try {
-    if (fs.existsSync(DB_FILE)) {
-      const raw = fs.readFileSync(DB_FILE, 'utf8');
-      const parsed = JSON.parse(raw);
-      if (parsed && typeof parsed === 'object') {
-        _db = parsed;
-        migrate(_db);
-        return _db;
-      }
-    }
-  } catch (e) {
-    console.warn('[store] Không đọc được db.json, dùng seed:', e.message);
-  }
-  // Seed lần đầu
-  _db = readSeed();
-  migrate(_db);
-  persist();
-  return _db;
+/** Trả collection Mongo theo tên (phải gọi initStore() trước). */
+function coll(name) {
+  return getDb().collection(name);
 }
 
-// Migrate dữ liệu cũ → schema mới:
-// 1. Đảm bảo mọi collection trong COLLECTIONS tồn tại (mảng).
-// 2. meta (schema cũ) → lessons (schema mới): gói meta[0] thành 1 bài học,
-//    giữ badge/zh/py/vn/chips, thêm id + num suy đoán từ badge.
-// 3. Gán `id` (string) cho mọi item của collection có ID_FIELD='id' mà thiếu.
-// 4. Gán `lessonId` mặc định (= id bài đầu) cho item của collection LESSON_LINKED thiếu.
-// Idempotent: chạy nhiều lần không đổi dữ liệu đã đúng. Trả về true nếu có thay đổi → persist.
-function migrate(db) {
+/**
+ * Dựng query lọc theo id của collection.
+ * Vấn đề: ID từ URL luôn là string ("1"), nhưng field trong Mongo có thể là
+ * number (vocab.n) hoặc string (lessons.id). Dùng $in với cả string + number
+ * để match được cả 2 trường hợp (an toàn khi type không khớp).
+ */
+function idQuery(key, id) {
+  const fld = ID_FIELD[key];
+  if (!fld) return null;
+  const num = Number(id);
+  // Nếu là số hợp lệ → thử cả string và number; không → chỉ string
+  const values = Number.isFinite(num) && String(num) === String(id)
+    ? [id, num]
+    : [id];
+  return { [fld]: { $in: values } };
+}
+
+/**
+ * Migrate dữ liệu cũ → schema mới (idempotent, chạy trên object JS thuần):
+ * 1. Đảm bảo mọi collection trong COLLECTIONS tồn tại (mảng).
+ * 2. meta (schema cũ) → lessons (schema mới): gói meta[0] thành 1 bài học,
+ *    giữ badge/zh/py/vn/chips, thêm id + num suy đoán từ badge.
+ * 3. Gán `id` (string) cho mọi item của collection có ID_FIELD='id' mà thiếu.
+ * 4. Gán `lessonId` mặc định (= id bài đầu) cho item của collection LESSON_LINKED thiếu.
+ * Idempotent: chạy nhiều lần không đổi dữ liệu đã đúng. Trả về true nếu có thay đổi.
+ */
+function migrateDoc(db) {
   let changed = false;
-  // Đảm bảo đủ collection
   COLLECTIONS.forEach(k => {
     if (!Array.isArray(db[k])) { db[k] = []; changed = true; }
   });
-  // meta → lessons
   if (!db.lessons || !db.lessons.length) {
     const legacy = db.meta;
     if (Array.isArray(legacy) && legacy.length && legacy[0] && legacy[0].zh) {
@@ -108,22 +119,17 @@ function migrate(db) {
       changed = true;
     }
   }
-  // Dọn key 'meta' cũ (đã chuyển sang lessons)
   if ('meta' in db) { delete db.meta; changed = true; }
   const defaultLessonId = db.lessons[0] ? db.lessons[0].id : '1';
-  // Gán id + lessonId cho các collection nội dung
   LESSON_LINKED.forEach(k => {
     const arr = db[k];
     if (!Array.isArray(arr)) return;
     arr.forEach(item => {
       if (!item || typeof item !== 'object') return;
-      // id string cho collection dùng ID_FIELD='id'
       if (ID_FIELD[k] === 'id' && !item.id) { item.id = genId(); changed = true; }
-      // lessonId liên kết bài học
       if (!item.lessonId) { item.lessonId = defaultLessonId; changed = true; }
     });
   });
-  // lesson.id/num cho chính collection lessons (phòng thiếu)
   db.lessons.forEach(l => {
     if (!l.id) { l.id = l.num ? String(l.num) : genId(); changed = true; }
     if (l.num == null) {
@@ -131,154 +137,221 @@ function migrate(db) {
       l.num = nm ? Number(nm[1]) : 0; changed = true;
     }
   });
-  if (changed) persist();
   return changed;
 }
 
-function persist() {
-  try {
-    if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
-    fs.writeFileSync(DB_FILE, JSON.stringify(_db, null, 2));
-    // Đánh dấu thời điểm sửa gần nhất (dùng cho web polling auto-reload)
-    _lastUpdate = Date.now();
-  } catch (e) {
-    console.error('[store] Lỗi ghi db.json:', e.message);
+/** Đọc timestamp lần data đổi gần nhất (epoch ms). */
+async function readVersion() {
+  const doc = await coll(META_COLL).findOne({ _id: META_VERSION_ID });
+  return doc ? (doc.ts || 0) : 0;
+}
+
+/** Cập nhật timestamp lần data đổi gần nhất = hiện tại. */
+async function bumpVersion() {
+  const now = Date.now();
+  await coll(META_COLL).updateOne(
+    { _id: META_VERSION_ID },
+    { $set: { ts: now } },
+    { upsert: true }
+  );
+  return now;
+}
+
+/**
+ * Khởi tạo store: tạo index + seed tự động nếu DB rỗng.
+ * Idempotent — gọi nhiều lần chỉ init 1 lần.
+ */
+async function initStore() {
+  if (_initialized) return;
+  _initialized = true;
+
+  // Index cho collection dùng 'id' (unique → chống trùng id logic)
+  for (const k of COLLECTIONS) {
+    if (ID_FIELD[k] === 'id') {
+      await coll(k).createIndex({ id: 1 }, { unique: true });
+    }
+  }
+  // Index lessonId cho các collection nội dung (filter theo bài)
+  for (const k of LESSON_LINKED) {
+    await coll(k).createIndex({ lessonId: 1 });
+  }
+
+  // Seed nếu lessons rỗng (DB mới / lần đầu chạy)
+  const lessonsCount = await coll('lessons').countDocuments();
+  if (lessonsCount === 0) {
+    console.log('[store] DB rỗng → seed từ seed.json...');
+    const seed = readSeed();
+    migrateDoc(seed); // đảm bảo schema đúng trước khi insert
+    for (const k of COLLECTIONS) {
+      const arr = Array.isArray(seed[k]) ? seed[k] : [];
+      if (arr.length) {
+        // clone để Mongo không thêm _id vào object gốc
+        await coll(k).insertMany(arr.map(item => ({ ...item })));
+        console.log(`[store]   - ${k}: ${arr.length} items`);
+      }
+    }
+    await bumpVersion();
+    console.log('[store] Seed xong.');
+  } else {
+    // Đã có data → chạy pass migrate nhẹ: gán id/lessonId cho doc thiếu (nếu có)
+    await migrateExisting();
   }
 }
 
-// Thời điểm data thay đổi gần nhất (epoch ms). Reset = 0 cho đến lần persist đầu.
-let _lastUpdate = 0;
-// Khởi tạo từ file db.json có sẵn (mtime) khi load
-try {
-  if (fs.existsSync(DB_FILE)) _lastUpdate = Math.round(fs.statSync(DB_FILE).mtimeMs);
-} catch (_) {}
+/** Pass migrate nhẹ trên data đã có: gán id/lessonId cho doc thiếu. */
+async function migrateExisting() {
+  const lessons = await coll('lessons').find({}, NO_ID).toArray();
+  if (!lessons.length) return;
+  const defaultLessonId = lessons[0].id;
+  let touched = false;
+
+  for (const k of LESSON_LINKED) {
+    const docs = await coll(k).find({}, { projection: { _id: 1, id: 1, lessonId: 1 } }).toArray();
+    for (const d of docs) {
+      const set = {};
+      if (ID_FIELD[k] === 'id' && !d.id) set.id = genId();
+      if (!d.lessonId) set.lessonId = defaultLessonId;
+      if (Object.keys(set).length) {
+        await coll(k).updateOne({ _id: d._id }, { $set: set });
+        touched = true;
+      }
+    }
+  }
+  if (touched) {
+    await bumpVersion();
+    console.log('[store] Đã migrate (gán id/lessonId) cho doc thiếu.');
+  }
+}
 
 const Store = {
   collections: COLLECTIONS,
 
-  all() {
-    return load();
+  /** Khởi tạo (gọi 1 lần lúc boot). */
+  async init() {
+    await initStore();
   },
 
-  // Timestamp (epoch ms) lần data đổi gần nhất — web dùng để poll auto-reload
-  version() {
-    load();
-    return _lastUpdate || 0;
+  /** Export toàn bộ DB thành object { lessons:[...], vocab:[...], ... } (bỏ _id). */
+  async all() {
+    const out = {};
+    for (const k of COLLECTIONS) {
+      out[k] = await coll(k).find({}, NO_ID).toArray();
+    }
+    return out;
   },
 
-  list(key) {
-    load();
-    return _db[key] || [];
+  /** Timestamp (epoch ms) lần data đổi gần nhất — web dùng poll auto-reload. */
+  async version() {
+    return await readVersion();
+  },
+
+  async list(key) {
+    return await coll(key).find({}, NO_ID).toArray();
   },
 
   // Lọc nội dung theo bài học: list('vocab', '12') → vocab có lessonId='12'
-  listByLesson(key, lessonId) {
-    load();
-    const arr = _db[key] || [];
-    if (!lessonId) return arr;
-    return arr.filter(x => String(x.lessonId) === String(lessonId));
+  async listByLesson(key, lessonId) {
+    if (!lessonId) return await coll(key).find({}, NO_ID).toArray();
+    const num = Number(lessonId);
+    // Bắt cả lessonId dạng string ("12") và number (12) để an toàn
+    const q = Number.isFinite(num) && String(num) === String(lessonId)
+      ? { lessonId: { $in: [String(lessonId), num] } }
+      : { lessonId: String(lessonId) };
+    return await coll(key).find(q, NO_ID).toArray();
   },
 
-  get(key, id) {
-    load();
-    const arr = _db[key] || [];
-    const fld = ID_FIELD[key];
-    if (!fld) return undefined; // không còn index-based
-    return arr.find(x => String(x[fld]) === String(id));
+  async get(key, id) {
+    const q = idQuery(key, id);
+    if (!q) return null;
+    return await coll(key).findOne(q, NO_ID);
   },
 
-  add(key, item) {
-    load();
-    const arr = _db[key] || (_db[key] = []);
+  async add(key, item) {
     const fld = ID_FIELD[key];
+    const doc = { ...item };
     if (fld) {
+      const arr = await coll(key).find({}, { projection: { [fld]: 1 } }).toArray();
       if (fld === 'n') {
         const max = arr.reduce((m, x) => Math.max(m, Number(x[fld]) || 0), 0);
-        item[fld] = max + 1;
+        doc[fld] = max + 1;
       } else if (fld === 'letter') {
         const max = arr.reduce((m, x) => Math.max(m, x[fld] ? x[fld].charCodeAt(0) : 0), 0);
-        item[fld] = String.fromCharCode(max + 1);
+        doc[fld] = String.fromCharCode(max + 1);
       } else {
         // id string: tự sinh nếu client không gửi
-        if (!item[fld]) item[fld] = genId();
+        if (!doc[fld]) doc[fld] = genId();
       }
     }
-    arr.push(item);
-    persist();
-    return item;
+    await coll(key).insertOne(doc);
+    await bumpVersion();
+    // strip _id trước khi trả (giữ contract cũ)
+    const { _id, ...safe } = doc;
+    return safe;
   },
 
-  update(key, id, patch) {
-    load();
-    const arr = _db[key] || [];
+  async update(key, id, patch) {
+    const q = idQuery(key, id);
+    if (!q) return null;
     const fld = ID_FIELD[key];
-    if (!fld) return null;
-    const i = arr.findIndex(x => String(x[fld]) === String(id));
-    if (i === -1) return null;
-    arr[i] = Object.assign({}, arr[i], patch);
-    arr[i][fld] = arr[i][fld] || id; // giữ nguyên id (không ghi đè sai)
-    persist();
-    return arr[i];
+    // KHÔNG cho patch ghi đè id (tránh sai type / mất id)
+    const merged = { ...patch };
+    delete merged[fld];
+    const res = await coll(key).updateOne(q, { $set: merged });
+    if (res.matchedCount === 0) return null;
+    await bumpVersion();
+    return await coll(key).findOne(q, NO_ID);
   },
 
-  remove(key, id) {
-    load();
-    const arr = _db[key] || [];
-    const fld = ID_FIELD[key];
-    if (!fld) return false;
-    const i = arr.findIndex(x => String(x[fld]) === String(id));
-    if (i === -1) return false;
-    arr.splice(i, 1);
-    persist();
-    return true;
+  async remove(key, id) {
+    const q = idQuery(key, id);
+    if (!q) return false;
+    const res = await coll(key).deleteOne(q);
+    if (res.deletedCount > 0) {
+      await bumpVersion();
+      return true;
+    }
+    return false;
   },
 
   // Xóa toàn bộ nội dung thuộc một bài học (dùng khi xóa bài)
-  removeByLesson(key, lessonId) {
-    load();
-    const arr = _db[key] || [];
-    const before = arr.length;
-    _db[key] = arr.filter(x => String(x.lessonId) !== String(lessonId));
-    if (_db[key].length !== before) persist();
-    return before - _db[key].length;
+  async removeByLesson(key, lessonId) {
+    const res = await coll(key).deleteMany({ lessonId: String(lessonId) });
+    if (res.deletedCount > 0) await bumpVersion();
+    return res.deletedCount;
   },
 
-  remove(key, id) {
-    load();
-    const arr = _db[key] || [];
-    const fld = ID_FIELD[key];
-    let i = -1;
-    if (fld) i = arr.findIndex(x => String(x[fld]) === String(id));
-    else { i = Number(id); if (!Number.isInteger(i) || i < 0 || i >= arr.length) i = -1; }
-    if (i === -1) return false;
-    arr.splice(i, 1);
-    persist();
-    return true;
-  },
-
-  setAll(key, items) {
-    load();
+  async setAll(key, items) {
     if (!COLLECTIONS.includes(key)) return false;
-    _db[key] = Array.isArray(items) ? items : [];
-    persist();
+    await coll(key).deleteMany({});
+    const arr = Array.isArray(items) ? items : [];
+    if (arr.length) await coll(key).insertMany(arr.map(i => ({ ...i })));
+    await bumpVersion();
     return true;
   },
 
-  replaceAll(data) {
+  async replaceAll(data) {
     if (!data || typeof data !== 'object') return false;
-    _db = {};
-    COLLECTIONS.forEach(k => { _db[k] = Array.isArray(data[k]) ? data[k] : []; });
-    migrate(_db);
-    persist();
+    migrateDoc(data); // chuẩn hóa schema (meta→lessons, gán id/lessonId)
+    for (const k of COLLECTIONS) {
+      await coll(k).deleteMany({});
+      const arr = Array.isArray(data[k]) ? data[k] : [];
+      if (arr.length) await coll(k).insertMany(arr.map(i => ({ ...i })));
+    }
+    await bumpVersion();
     return true;
   },
 
-  reset() {
-    _db = readSeed();
-    migrate(_db);
-    persist();
-    return _db;
+  async reset() {
+    const seed = readSeed();
+    migrateDoc(seed);
+    for (const k of COLLECTIONS) {
+      await coll(k).deleteMany({});
+      const arr = Array.isArray(seed[k]) ? seed[k] : [];
+      if (arr.length) await coll(k).insertMany(arr.map(i => ({ ...i })));
+    }
+    await bumpVersion();
+    return await Store.all();
   },
 };
 
-module.exports = { Store, COLLECTIONS, ID_FIELD, LESSON_LINKED, genId };
+module.exports = { Store, COLLECTIONS, ID_FIELD, LESSON_LINKED, genId, initStore };

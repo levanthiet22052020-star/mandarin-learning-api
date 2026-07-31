@@ -1,30 +1,31 @@
 /* ============================================
-   Mandarin Learning API · Seed Script
-   Khởi tạo db.json từ seed.json (lần đầu hoặc reset tay)
+   Mandarin Learning API · Seed Script (MongoDB)
+   Force re-seed MongoDB từ data/seed.json:
+   xóa sạch tất cả collection nội dung rồi insert lại.
+   Dùng khi muốn đặt lại data về mặc định.
+
+   Lưu ý: server cũng tự seed khi DB rỗng, nên script
+   này chỉ cần chạy khi muốn RESET về seed mặc định.
    Chạy: npm run seed
+   Yêu cầu: set MONGODB_URI trong file .env trước.
    ============================================ */
 
-const fs = require('fs');
-const path = require('path');
+require('dotenv').config();
+const { initMongo, closeMongo } = require('./mongo');
+const { Store } = require('./store');
+const COLLECTIONS = require('./store').COLLECTIONS;
 
-const DATA_DIR = path.join(__dirname, '..', 'data');
-const DB_FILE = path.join(DATA_DIR, 'db.json');
-const SEED_FILE = path.join(DATA_DIR, 'seed.json');
+async function main() {
+  await initMongo();
+  await Store.init();
 
-if (!fs.existsSync(SEED_FILE)) {
-  console.error('❌ Không tìm thấy seed.json!');
+  const data = await Store.reset();
+  console.log('✅ Đã reset MongoDB về seed mặc định:');
+  COLLECTIONS.forEach(k => console.log(`   - ${k}: ${data[k].length} items`));
+  await closeMongo();
+}
+
+main().catch(e => {
+  console.error('❌', e.message);
   process.exit(1);
-}
-
-if (fs.existsSync(DB_FILE)) {
-  console.log('ℹ️  db.json đã tồn tại. Ghi đè bằng seed.json...');
-}
-
-const seed = JSON.parse(fs.readFileSync(SEED_FILE, 'utf8'));
-fs.writeFileSync(DB_FILE, JSON.stringify(seed, null, 2));
-
-console.log('✅ Đã seed db.json từ seed.json');
-console.log('   Collections:', Object.keys(seed).join(', '));
-Object.entries(seed).forEach(([k, v]) => {
-  console.log(`   - ${k}: ${v.length} items`);
 });
