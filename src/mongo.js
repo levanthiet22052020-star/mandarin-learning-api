@@ -31,6 +31,15 @@ async function initMongo() {
     );
   }
 
+  // Chẩn đoán: in loại URI (SRV vs STANDARD) để debug trên Render.
+  // KHÔNG in credentials — chỉ in schema.
+  const uriType = uri.startsWith('mongodb+srv://')
+    ? 'SRV (mongodb+srv://) ✓ khuyến nghị cho Render'
+    : uri.startsWith('mongodb://')
+      ? 'STANDARD (mongodb://) ✗ hay lỗi TLS trên Render'
+      : 'KHÔNG HỢP LỆ';
+  console.log(`[mongo] Loại URI đang dùng: ${uriType}`);
+
   _client = new MongoClient(uri, {
     // Giới hạn time chờ kết nối để Render không treo lâu khi URI sai
     serverSelectionTimeoutMS: 15000,
