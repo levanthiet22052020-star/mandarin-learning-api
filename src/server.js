@@ -20,7 +20,12 @@ const app = express();
 const PORT = process.env.PORT || 4000;
 
 // ─── Middleware ────────────────────────────
-app.use(cors()); // Cho phép admin & web gọi API (khác origin khi deploy)
+// CORS: nếu set CORS_ORIGINS (comma-separated) thì whitelist, không thì mở * (dev local).
+const ALLOWED_ORIGINS = (process.env.CORS_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
+app.use(cors(ALLOWED_ORIGINS.length ? {
+  origin: (origin, cb) => cb(null, !origin || ALLOWED_ORIGINS.includes(origin) || ALLOWED_ORIGINS.includes('*')),
+  credentials: false,
+} : {}));
 app.use(express.json({ limit: '5mb' }));
 
 // Log mọi request (debug nhẹ)
@@ -224,7 +229,7 @@ app.delete('/api/:collection/:id', requireAuth, async (req, res, next) => {
 });
 
 // ─── Import / Reset toàn bộ (cần đăng nhập) ─────────────────
-app.post('/api/_import', requireAuth, async (req, res, next) => {
+app.post('/api/_import', requireAuth, requireAdmin, async (req, res, next) => {
   try {
     const ok = await Store.replaceAll(req.body || {});
     if (!ok) return res.status(400).json({ error: 'Dữ liệu import không hợp lệ' });
@@ -232,7 +237,7 @@ app.post('/api/_import', requireAuth, async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
-app.post('/api/_reset', requireAuth, async (req, res, next) => {
+app.post('/api/_reset', requireAuth, requireAdmin, async (req, res, next) => {
   try {
     const data = await Store.reset();
     res.json({ success: true, message: 'Đã reset về seed mặc định', counts: Object.fromEntries(COLLECTIONS.map(k => [k, data[k].length])) });
@@ -252,6 +257,7 @@ app.get('/api/_export/data.js', async (req, res, next) => {
 // Endpoint trả JSON cho web fetch (gọn hơn parse data.js)
 app.get('/api/_export/all', async (req, res, next) => {
   try {
+    res.set('Cache-Control', 'no-store');
     res.json(await Store.all());
   } catch (e) { next(e); }
 });
