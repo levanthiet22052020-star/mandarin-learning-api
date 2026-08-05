@@ -16,6 +16,8 @@ const { exportJs } = require('./exportJs');
 const Auth = require('./auth');
 const { initMongo } = require('./mongo');
 const { generateLesson } = require('./gemini');
+const multer = require('multer');
+const { parseFile, FILE_ERROR_PREFIXES } = require('./parseFile');
 
 const app = express();
 const PORT = process.env.PORT || 4000;
@@ -262,6 +264,36 @@ app.post('/api/admin/generate-lesson', requireAuth, requireAdmin, async (req, re
   }
 });
 
+// ─── AI sinh bài học (Gemini) — UPLOAD FILE ─────────────────
+// Nhận multipart/form-data: field 'file' (PDF/Word/TXT) + 'topic' + 'level' tùy chọn.
+// Backend parse file ra text thuần rồi gọi generateLesson y hệt route JSON.
+// multer memory storage: file nằm trong RAM, không lưu disk (Render free tier tiết kiệm space).
+const aiUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 10 * 1024 * 1024 }, // 10MB
+});
+app.post('/api/admin/generate-lesson-upload', requireAuth, requireAdmin, aiUpload.single('file'), async (req, res, next) => {
+  try {
+    if (!req.file) return res.status(400).json({ error: 'Thiếu file upload' });
+    const topic = (req.body && req.body.topic) || '';
+    const level = (req.body && req.body.level) || '';
+    // 1) Parse file → text thuần
+    const { text: sourceText, pages } = await parseFile(req.file.buffer, req.file.mimetype, req.file.originalname);
+    // 2) Gọi Gemini y hệt route cũ
+    const lesson = await generateLesson({ sourceText, topic, level });
+    // 3) Đính kèm metadata nguồn file cho admin dễ debug (không ảnh hưởng schema)
+    res.json(Object.assign({}, lesson, {
+      _source: { filename: req.file.originalname, pages, chars: sourceText.length }
+    }));
+  } catch (e) {
+    console.error('[gemini-upload] error:', e.message);
+    // Lỗi định dạng/parse file → 400; lỗi Gemini/network → 502
+    const isFileError = FILE_ERROR_PREFIXES.some(p => e.message.startsWith(p));
+    res.status(e.status || (isFileError ? 400 : 502))
+       .json({ error: isFileError ? 'File lỗi' : 'Gemini sinh thất bại', detail: e.message });
+  }
+});
+
 // ─── Export data.js ─────────────────────────
 // Cấu trúc trả về giống /js/data.js để web học load thẳng
 app.get('/api/_export/data.js', async (req, res, next) => {
@@ -297,6 +329,14 @@ app.use((req, res) => {
 
 // ─── Error handler ──────────────────────────
 app.use((err, req, res, next) => {
+  // multer lỗi file quá lớn → trả 400 JSON rõ ràng (thay vì HTML 500 mặc định)
+  if (err && err.code === 'LIMIT_FILE_SIZE') {
+    return res.status(400).json({ error: 'File quá lớn', detail: 'Tối đa 10MB' });
+  }
+  // multer lỗi khác (sai mime, unexpected field) → 400
+  if (err && err.name === 'MulterError') {
+    return res.status(400).json({ error: 'Upload lỗi', detail: err.message });
+  }
   console.error('[ERROR]', err);
   res.status(500).json({ error: 'Lỗi server', detail: err.message });
 });
