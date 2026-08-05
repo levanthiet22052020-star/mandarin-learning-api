@@ -266,8 +266,11 @@ app.post('/api/admin/generate-lesson', requireAuth, requireAdmin, async (req, re
 
 // ─── AI sinh bài học (Gemini) — UPLOAD FILE ─────────────────
 // Nhận multipart/form-data: field 'file' (PDF/Word/TXT) + 'topic' + 'level' tùy chọn.
-// Backend parse file ra text thuần rồi gọi generateLesson y hệt route JSON.
-// multer memory storage: file nằm trong RAM, không lưu disk (Render free tier tiết kiệm space).
+// Luồng:
+//   1) parseFile → text thuần (cho PDF text, Word .docx, TXT).
+//   2) Nếu PDF không có text (scan ảnh) → fallback Gemini Vision: gửi nguyên PDF base64
+//      cho Gemini OCR rồi trích xuất trong 1 call.
+// multer memory storage: file nằm trong RAM, không lưu disk.
 const aiUpload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 10 * 1024 * 1024 }, // 10MB
@@ -277,14 +280,36 @@ app.post('/api/admin/generate-lesson-upload', requireAuth, requireAdmin, aiUploa
     if (!req.file) return res.status(400).json({ error: 'Thiếu file upload' });
     const topic = (req.body && req.body.topic) || '';
     const level = (req.body && req.body.level) || '';
-    // 1) Parse file → text thuần
-    const { text: sourceText, pages } = await parseFile(req.file.buffer, req.file.mimetype, req.file.originalname);
-    // 2) Gọi Gemini y hệt route cũ
-    const lesson = await generateLesson({ sourceText, topic, level });
+    const { buffer, mimetype, originalname } = req.file;
+
+    let lesson;
+    const sourceInfo = { filename: originalname };
+
+    try {
+      // 1) Thử parse text trước (nhanh, rẻ — cho PDF có text/Word/TXT)
+      const { text: sourceText, pages } = await parseFile(buffer, mimetype, originalname);
+      sourceInfo.pages = pages;
+      sourceInfo.chars = sourceText.length;
+      sourceInfo.method = 'text-extract';
+      // 2a) Text path: gọi generateLesson như cũ
+      lesson = await generateLesson({ sourceText, topic, level });
+    } catch (parseErr) {
+      // 2b) Nếu PDF không có text (scan ảnh) → fallback Gemini Vision
+      const isScanPdf = mimetype === 'application/pdf' && parseErr.message.startsWith('PDF không có text');
+      if (!isScanPdf) throw parseErr; // lỗi khác (doc cũ, định dạng sai) → ném tiếp ra ngoài
+
+      // Gửi nguyên PDF buffer (base64) cho Gemini Vision để OCR + trích xuất trong 1 call
+      console.log('[gemini-upload] PDF scan detected, fallback to Gemini Vision:', originalname);
+      sourceInfo.method = 'gemini-vision';
+      sourceInfo.chars = 0;
+      lesson = await generateLesson({
+        topic, level,
+        filePart: { mimeType: 'application/pdf', data: buffer.toString('base64') },
+      });
+    }
+
     // 3) Đính kèm metadata nguồn file cho admin dễ debug (không ảnh hưởng schema)
-    res.json(Object.assign({}, lesson, {
-      _source: { filename: req.file.originalname, pages, chars: sourceText.length }
-    }));
+    res.json(Object.assign({}, lesson, { _source: sourceInfo }));
   } catch (e) {
     console.error('[gemini-upload] error:', e.message);
     // Lỗi định dạng/parse file → 400; lỗi Gemini/network → 502

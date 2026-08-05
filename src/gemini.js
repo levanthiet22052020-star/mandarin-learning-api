@@ -11,7 +11,7 @@ const SYSTEM_PROMPT = `Bạn là chuyên gia soạn giáo trình tiếng Trung (
 Nhiệm vụ: TRÍCH XUẤT nội dung bài học TỪ BÀI GỐC người dùng cung cấp.
 
 ═══ NGUYÊN TẮC NGUỒN NGHIÊM NGẶT ═══
-- NGUỒN DUY NHẤT: bài gốc người dùng cung cấp (field sourceText).
+- NGUỒN DUY NHẤT: bài gốc người dùng cung cấp — có thể là TEXT (field sourceText) HOẶC ẢNH/PDF đính kèm (inline_data). Nếu có ảnh/PDF đính kèm, hãy ĐỌC nội dung (OCR) rồi trích xuất như bình thường.
 - CHỈ TRÍCH XUẤT — KHÔNG sáng tạo, KHÔNG bịa, KHÔNG bổ sung từ/khái niệm ngoài bài gốc.
 - pinyin phải KHỚP chính xác với từ/câu trong bài gốc. Nghĩa tiếng Việt phải dựa trên ngữ cảnh bài gốc, không thay bằng từ đồng nghĩa ngoài.
 - Nếu bài gốc KHÔNG có đủ vocab/điểm ngữ pháp/bài tập → để mảng RỖNG [] cho phần đó, KHÔNG tự bổ sung.
@@ -220,7 +220,7 @@ const LESSON_SCHEMA = {
  * @param {string} [opts.level]     — cấp độ HSK (vd "HSK 1").
  * @returns {Promise<object>} bài học theo LESSON_SCHEMA.
  */
-async function generateLesson({ sourceText, topic, level }) {
+async function generateLesson({ sourceText, topic, level, filePart }) {
   const key = process.env.GEMINI_API_KEY;
   if (!key) {
     const err = new Error('GEMINI_API_KEY chưa được cấu hình trên server');
@@ -229,11 +229,18 @@ async function generateLesson({ sourceText, topic, level }) {
   }
 
   const userPrompt = [
-    sourceText ? `=== BÀI GỐC ===\n${sourceText}` : '(Không có bài gốc — hãy tự sáng tạo nội dung phù hợp chủ đề.)',
+    sourceText ? `=== BÀI GỐC ===\n${sourceText}` : '(Không có bài gốc text — hãy ĐỌC nội dung file đính kèm nếu có, hoặc tự sáng tạo theo chủ đề.)',
     topic ? `\n=== CHỦ ĐỀ ===\n${topic}` : '',
     `\n=== CẤP ĐỘ ===\n${level || 'HSK 1-2'}`,
     '\nHãy trích xuất/sáng tạo đầy đủ 9 phần theo schema.',
   ].join('\n');
+
+  // Build parts: luôn có text prompt. Nếu có filePart (PDF/ảnh scan) → append inline_data
+  // để Gemini Vision OCR nội dung ảnh rồi trích xuất.
+  const parts = [{ text: userPrompt }];
+  if (filePart && filePart.data) {
+    parts.push({ inline_data: { mime_type: filePart.mimeType, data: filePart.data } });
+  }
 
   let resp;
   try {
@@ -242,7 +249,7 @@ async function generateLesson({ sourceText, topic, level }) {
       headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
-        contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+        contents: [{ role: 'user', parts }],
         generationConfig: {
           // temperature thấp = output chính xác, bám sát bài gốc, ít sáng tạo lan man.
           temperature: 0.2,
