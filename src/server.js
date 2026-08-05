@@ -15,6 +15,7 @@ const { Store, COLLECTIONS, LESSON_LINKED } = require('./store');
 const { exportJs } = require('./exportJs');
 const Auth = require('./auth');
 const { initMongo } = require('./mongo');
+const { generateLesson } = require('./gemini');
 
 const app = express();
 const PORT = process.env.PORT || 4000;
@@ -242,6 +243,23 @@ app.post('/api/_reset', requireAuth, requireAdmin, async (req, res, next) => {
     const data = await Store.reset();
     res.json({ success: true, message: 'Đã reset về seed mặc định', counts: Object.fromEntries(COLLECTIONS.map(k => [k, data[k].length])) });
   } catch (e) { next(e); }
+});
+
+// ─── AI sinh bài học (Gemini) ─────────────────
+// Yêu cầu admin: tránh burn quota, key GEMINI_API_KEY chỉ tồn tại server-side.
+// Body: { sourceText?, topic?, level? }  → trả về object lesson đầy đủ 9 phần.
+app.post('/api/admin/generate-lesson', requireAuth, requireAdmin, async (req, res, next) => {
+  try {
+    const { sourceText, topic, level } = req.body || {};
+    if (!sourceText && !topic) {
+      return res.status(400).json({ error: 'Cần sourceText hoặc topic' });
+    }
+    const lesson = await generateLesson({ sourceText, topic, level });
+    res.json(lesson);
+  } catch (e) {
+    console.error('[gemini] error:', e.message);
+    res.status(e.status || 502).json({ error: 'Gemini sinh thất bại', detail: e.message });
+  }
 });
 
 // ─── Export data.js ─────────────────────────
