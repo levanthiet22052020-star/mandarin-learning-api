@@ -1,5 +1,18 @@
 # Mandarin Learning API
 
+> ⚠️ **ĐANG CHUYỂN ĐỔI SANG SUPABASE** — API này đang dần bị thay thế.
+> Nền tảng mới: Postgres + Auth + RLS + Storage trên Supabase (schema + hướng dẫn
+> trong thư mục `mandarin-platform/`). Web học và admin đã đọc thẳng từ Supabase
+> khi điền key vào `js/config.js`.
+>
+> **Vai trò còn lại của API này:**
+> - Xuất dữ liệu (`/api/_export/all`) cho script import vào Supabase một lần
+> - Route **AI sinh bài học** (`/api/admin/generate-lesson*`, gọi Gemini) —
+>   admin vẫn dùng; về sau sẽ chuyển sang Supabase Edge Functions
+>
+> **Ngừng dùng khi:** web + admin chạy hoàn toàn trên Supabase và AI đã chuyển sang Edge Function.
+> Đặc biệt không giữ endpoint `/api/_import` và `/api/_reset` public (không có auth) khi còn dữ liệu thật.
+
 Backend REST API cho web học tiếng Trung HSK Bài 12. Quản lý từ vựng, hội thoại, bài tập (4 loại) qua HTTP.
 
 Viết bằng **Node.js + Express**, lưu dữ liệu vào file `data/db.json` (JSON file-based, không cần cài DB).

@@ -1,28 +1,24 @@
 /* ============================================
-   Mandarin Learning API · Seed Script (MongoDB)
-   Force re-seed MongoDB từ data/seed.json:
-   xóa sạch tất cả collection nội dung rồi insert lại.
-   Dùng khi muốn đặt lại data về mặc định.
-
-   Lưu ý: server cũng tự seed khi DB rỗng, nên script
-   này chỉ cần chạy khi muốn RESET về seed mặc định.
+   Mandarin Learning API · Seed Script (Supabase)
+   Force re-seed: xoá sạch dữ liệu nội dung trên
+   Supabase rồi import lại từ data/seed.json.
+   ⚠️ Destructive — chỉ chạy khi muốn RESET về seed.
    Chạy: npm run seed
-   Yêu cầu: set MONGODB_URI trong file .env trước.
+   Yêu cầu: SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY
+   + OWNER_EMAIL trong file .env.
    ============================================ */
 
 require('dotenv').config();
-const { initMongo, closeMongo } = require('./mongo');
-const { Store } = require('./store');
-const COLLECTIONS = require('./store').COLLECTIONS;
+const { initSupabase } = require('./supabase');
+const { Store, COLLECTIONS } = require('./store');
 
 async function main() {
-  await initMongo();
+  initSupabase();
   await Store.init();
 
   const data = await Store.reset();
-  console.log('✅ Đã reset MongoDB về seed mặc định:');
+  console.log('✅ Đã reset Supabase về seed mặc định:');
   COLLECTIONS.forEach(k => console.log(`   - ${k}: ${data[k].length} items`));
-  await closeMongo();
 }
 
 main().catch(e => {

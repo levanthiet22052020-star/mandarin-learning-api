@@ -1,8 +1,8 @@
 # Render Blueprint — cấu hình service mandarin-learning-api
 # Docs: https://render.com/docs/blueprint-spec
 # Cách dùng: Render dashboard → New → Blueprint → chọn repo này.
-# MONGODB_URI phải được set thủ công trong UI (hoặc Env Group) vì
-# chứa thông tin nhạy cảm (password) — không commit vào file này.
+# Các biến SECRET (SUPABASE_SERVICE_ROLE_KEY, GEMINI_API_KEY) phải được set
+# thủ công trong UI (hoặc Env Group) — không commit vào file này.
 
 services:
   - type: web
@@ -18,8 +18,19 @@ services:
     autoDeploy: true
     envVars:
       - key: NODE_VERSION
-        value: 20.18.0          # Node 20 LTS — hỗ trợ TLS 1.3 tốt hơn cho Atlas
-      # MONGODB_URI: SET THỦ CÔNG trong dashboard (Environment/Env Group)
-      # — chứa password, KHÔNG commit.
-      - key: MONGODB_URI
-        sync: false              # false = Render sẽ yêu cầu nhập giá trị khi tạo
+        value: 20.18.0
+      # Supabase project URL (công khai, không phải secret)
+      - key: SUPABASE_URL
+        sync: false              # false = Render yêu cầu nhập giá trị khi tạo
+      # SECRET — service_role key, chỉ server-side. SET THỦ CÔNG trong dashboard.
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      # Email giáo viên chủ sở hữu nội dung (API tạo lesson mới thay mặt user này)
+      - key: OWNER_EMAIL
+        sync: false
+      # SECRET — Google AI Studio key cho AI sinh bài học. SET THỦ CÔNG.
+      - key: GEMINI_API_KEY
+        sync: false
+      # CORS: danh sách origin (web + admin), phân cách bằng dấu phẩy. SET THỦ CÔNG.
+      - key: CORS_ORIGINS
+        sync: false

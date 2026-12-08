@@ -1,11 +1,12 @@
 /* ============================================
    Mandarin Learning API · Express Server
    REST API cho admin/web quản lý nội dung HSK.
-   Lưu trữ: MongoDB Atlas (data bền vững qua restart).
+   Lưu trữ: Supabase (Postgres + Auth) qua service_role
+   server-side; xác thực request bằng JWT Supabase Auth.
    ============================================ */
 
 // Load biến môi trường từ .env (local dev). Trên Render tự có env, không cần .env.
-// Phải require TRƯỚC các module đọc process.env (store, auth, mongo).
+// Phải require TRƯỚC các module đọc process.env (store, auth, supabase).
 require('dotenv').config();
 
 const express = require('express');
@@ -14,7 +15,7 @@ const path = require('path');
 const { Store, COLLECTIONS, LESSON_LINKED } = require('./store');
 const { exportJs } = require('./exportJs');
 const Auth = require('./auth');
-const { initMongo } = require('./mongo');
+const { initSupabase } = require('./supabase');
 const { generateLesson } = require('./gemini');
 const multer = require('multer');
 const { parseFile, FILE_ERROR_PREFIXES } = require('./parseFile');
@@ -53,10 +54,10 @@ async function requireAuth(req, res, next) {
     next(e);
   }
 }
-// requireAdmin: chỉ admin (vd: quản lý user)
-function requireAdmin(req, res, next) {
-  if (!req.user || req.user.role !== 'admin') {
-    return res.status(403).json({ error: 'Cần quyền admin' });
+// requireAdmin: owner/teacher của ít nhất 1 center (hoặc platform admin)
+async function requireAdmin(req, res, next) {
+  if (!req.user || !(await Auth.isAdminUser(req.user))) {
+    return res.status(403).json({ error: 'Cần quyền giáo viên/admin' });
   }
   next();
 }
@@ -65,8 +66,8 @@ function requireAdmin(req, res, next) {
 app.get('/', (req, res) => {
   res.json({
     name: 'mandarin-learning-api',
-    version: '2.0.0',
-    storage: 'mongodb',
+    version: '2.1.0',
+    storage: 'supabase',
     status: 'running',
     endpoints: {
       'GET /api': 'Thông tin tổng',
@@ -97,7 +98,7 @@ app.get('/api', async (req, res, next) => {
     for (const k of COLLECTIONS) { counts[k] = await Store.list(k).then(a => a.length); }
     res.json({
       message: 'Mandarin Learning API',
-      storage: 'mongodb',
+      storage: 'supabase',
       collections: COLLECTIONS,
       counts,
       updatedAt: new Date().toISOString(),
@@ -110,16 +111,14 @@ app.post('/api/_auth/login', async (req, res, next) => {
   try {
     const { username, password } = req.body || {};
     if (!username || !password) {
-      return res.status(400).json({ error: 'Thiếu tên đăng nhập hoặc mật khẩu' });
+      return res.status(400).json({ error: 'Thiếu email hoặc mật khẩu' });
     }
-    const user = await Auth.findUser(username);
-    if (!user || !Auth.verifyPassword(password, user.passwordHash)) {
-      return res.status(401).json({ error: 'Tên đăng nhập hoặc mật khẩu không đúng' });
-    }
-    const token = await Auth.createSession(user);
-    const { passwordHash, ...safe } = user;
-    res.json({ token, user: safe });
-  } catch (e) { next(e); }
+    const { token, user } = await Auth.login(username, password);
+    res.json({ token, user });
+  } catch (e) {
+    if (e && e.status === 401) return res.status(401).json({ error: e.message });
+    next(e);
+  }
 });
 
 app.post('/api/_auth/logout', async (req, res, next) => {
@@ -368,13 +367,11 @@ app.use((err, req, res, next) => {
 
 // ─── Boot ───────────────────────────────────
 async function boot() {
-  // 1. Kết nối MongoDB
-  await initMongo();
-  // 2. Khởi tạo store (tạo index + seed tự động nếu DB rỗng)
+  // 1. Validate cấu hình Supabase (fail-fast khi thiếu env)
+  initSupabase();
+  // 2. Khởi tạo store (kiểm tra kết nối + đếm bài học)
   await Store.init();
-  // 3. Seed admin mặc định nếu chưa có user nào
-  await Auth.ensureDefaultAdmin();
-  // 4. Lắng nghe
+  // 3. Lắng nghe
   app.listen(PORT, () => {
     console.log(`\n  🚀 Mandarin Learning API chạy tại:`);
     console.log(`     http://localhost:${PORT}`);
@@ -386,6 +383,7 @@ async function boot() {
 boot().catch(err => {
   console.error('\n❌ Không khởi động được server:');
   console.error('   ', err.message);
-  console.error('\n   👉 Kiểm tra lại MONGODB_URI trong file .env (local) hoặc dashboard Render.\n');
+  console.error('\n   👉 Kiểm tra SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY / OWNER_EMAIL');
+  console.error('      trong file .env (local) hoặc dashboard Render.\n');
   process.exit(1);
 });

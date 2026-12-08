@@ -1,7 +1,7 @@
 {
   "name": "mandarin-learning-api",
-  "version": "2.0.0",
-  "description": "Backend API cho HSK Mandarin Learning Web - quản lý từ vựng, hội thoại, bài tập qua REST API",
+  "version": "2.1.0",
+  "description": "Backend API cho HSK Mandarin Learning Web - Supabase (Postgres + Auth) server-side, AI sinh bài học Gemini",
   "main": "src/server.js",
   "type": "commonjs",
   "scripts": {
@@ -18,8 +18,8 @@
     "cors": "^2.8.5",
     "dotenv": "^17.4.2",
     "express": "^4.19.2",
+    "@supabase/supabase-js": "^2.45.0",
     "mammoth": "^1.12.0",
-    "mongodb": "^7.5.0",
     "multer": "^2.2.0",
     "pdf-parse": "^2.4.5"
   }
